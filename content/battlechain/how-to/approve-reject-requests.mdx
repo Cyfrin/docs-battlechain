@@ -35,13 +35,15 @@ Effects:
 If the request fails review:
 
 ```solidity
-attackRegistry.rejectAttackRequest(agreementAddress);
+// slashBond = false → soft reject (bond refundable); true → hard reject (bond slashed)
+attackRegistry.rejectAttackRequest(agreementAddress, slashBond);
 ```
 
 Effects:
 - State returns to `NOT_DEPLOYED`
 - Contract mappings cleared
 - Protocol can resubmit with fixes
+- **Bond**: a *soft* reject (`slashBond = false`) leaves the [bond](/battlechain/reference/fees-and-bonds) claimable by the requester; a *hard* reject (`slashBond = true`) slashes it to the DAO. Use a hard reject for bad-faith requests. (Currently the bond is `0`, so this has no cost either way.)
 
 ## Review Checklist
 

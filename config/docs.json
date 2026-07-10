@@ -104,6 +104,7 @@
                   "battlechain/reference/mock-contracts",
                   "battlechain/reference/contract-states",
                   "battlechain/reference/bounty-terms",
+                  "battlechain/reference/fees-and-bonds",
                   "battlechain/reference/architecture",
                   "battlechain/reference/identity-requirements",
                   "battlechain/reference/governance-parameters"

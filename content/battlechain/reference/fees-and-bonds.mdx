@@ -1,0 +1,105 @@
+---
+title: "Fees & Bonds"
+description: "The fee and bond posted when requesting attack mode — amounts, refunds, and slashing"
+---
+
+## Overview
+
+Requesting attack mode is gated by an optional **fee + bond**, managed by the
+`AttackRegistry` (via its `BondManager` module). This is anti-spam / skin-in-the-game:
+it makes frivolous or bad-faith attack requests costly while refunding good-faith
+requesters.
+
+There are two amounts, collected together when a request is made:
+
+- **Fee** — *non-refundable*. Sent to the DAO **treasury** immediately on request.
+- **Bond** — *refundable collateral*. Held by the `AttackRegistry` and returned to the
+  depositor on a normal outcome, or **slashed** to the DAO if the DAO has to intervene.
+
+<Note>
+**Currently inactive.** On both testnet and mainnet the bond token is unset
+(`address(0)`, which disables payments) and the fee and bond amounts are `0`, so
+requesting attack mode costs nothing today. The mechanism is deployed and can be
+switched on by the DAO at any time via the parameters below — this page documents
+how it behaves once activated.
+</Note>
+
+## The bond token
+
+Payments use a single configurable ERC-20 (`bondToken`). When it is `address(0)`,
+fees and bonds are disabled entirely. The token must be a **standard** ERC-20 —
+fee-on-transfer and rebasing tokens are not supported (they would corrupt the
+registry's reserved-balance accounting).
+
+## Verified vs. unverified requests
+
+The bond scales with risk. Requesting attack mode for a contract deployed through the
+`BattleChainDeployer` (the "verified" path, `requestUnderAttack`) posts the
+**verified** bond. Requesting for a contract that wasn't deployer-tracked
+(`requestUnderAttackForUnverifiedContracts`) posts the larger **unverified** bond,
+reflecting the extra review burden.
+
+| Path | Function | Bond |
+|------|----------|------|
+| Verified (BattleChainDeployer) | `requestUnderAttack` | `verifiedBondAmount` |
+| Unverified | `requestUnderAttackForUnverifiedContracts` | `unverifiedBondAmount` |
+
+The fee is the same for both.
+
+## What happens to the bond
+
+The bond's fate is decided by how the request resolves:
+
+| Outcome | Trigger | Bond |
+|---------|---------|------|
+| Promoted to production | attack moderator `promote` (after the attack window) | **Returned** (claimable) |
+| Marked corrupted | `markCorrupted` (attack moderator unresponsive) | **Returned** (claimable) |
+| Soft reject | DAO `rejectAttackRequest(agreement, slashBond = false)` | **Returned** (claimable) |
+| Hard reject | DAO `rejectAttackRequest(agreement, slashBond = true)` | **Slashed** |
+| Instant promotion | DAO `instantPromote` (skips the attack phase) | **Slashed** |
+| Instant corruption | DAO instant-corrupt intervention | **Slashed** |
+
+The fee is **never** returned in any case — it is the flat cost of making a request.
+
+## Claiming your bond
+
+A returned bond isn't refunded automatically — the original depositor (the agreement
+owner at request time) must claim it:
+
+```solidity
+AttackRegistry.claimBond(address agreementAddress)
+```
+
+Slashed bonds are not claimable; they become withdrawable by the DAO owner via
+`withdrawFunds`.
+
+<Note>
+**Claim before re-registering.** If you re-request attack mode for an agreement while
+a previous, unclaimed bond is still on record (for example after a soft reject where
+you never called `claimBond`), that prior bond is **forfeited** — overwritten by the
+new deposit with no refund (a `BondForfeited` event is emitted). Always `claimBond`
+between a soft reject and any re-registration.
+</Note>
+
+## Parameters
+
+All bond/fee settings are configured by the `AttackRegistry` owner (the DAO):
+
+| Parameter | Setter | Current value |
+|-----------|--------|---------------|
+| Bond token | `setBondToken(address)` | `address(0)` — disabled |
+| Fee amount | `setFeeAmount(uint256)` | `0` |
+| Verified bond | `setVerifiedBondAmount(uint256)` | `0` |
+| Unverified bond | `setUnverifiedBondAmount(uint256)` | `0` |
+| Treasury | `setTreasury(address)` | set (see [Governance Parameters](/battlechain/reference/governance-parameters)) |
+
+Read the live values with `getBondToken`, `getFeeAmount`, `getVerifiedBondAmount`,
+`getUnverifiedBondAmount`, and `getTreasury`; inspect a specific deposit with
+`getBondDeposit(agreementAddress)`. See the [AttackRegistry API](/battlechain/reference/contracts#attackregistry)
+for the full function list.
+
+## Related
+
+- [Request Attack Mode](/battlechain/how-to/request-attack-mode) — where the fee + bond are paid
+- [Contract Lifecycle](/battlechain/explanation/contract-lifecycle) — the states that decide the bond's fate
+- [Approve / Reject Requests](/battlechain/how-to/approve-reject-requests) — soft vs. hard reject

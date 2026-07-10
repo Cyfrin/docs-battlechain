@@ -16,6 +16,15 @@ Before requesting:
 2. Agreement created via `AgreementFactory`
 3. Agreement adopted via `adoptSafeHarbor()`
 4. Commitment window extends at least 7 days
+
+<Note>
+**Fee & bond.** `requestUnderAttack` (and the unverified variant) can also collect a
+one-time [fee and a refundable bond](/battlechain/reference/fees-and-bonds). Both are
+**currently `0`** (the bond token is unset), so requesting costs nothing today — but if
+the DAO activates them you'll first need to approve the bond token for the
+`AttackRegistry`, and the request transaction will pull the fee + bond.
+</Note>
+
 <Network title="Testnet">
 
 ## Request Attack Mode
