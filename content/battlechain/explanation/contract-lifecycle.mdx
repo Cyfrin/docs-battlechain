@@ -69,6 +69,7 @@ Waiting for DAO approval.
 
 - **Attackable**: No
 - **Next states**: UNDER_ATTACK (approved), NOT_DEPLOYED (rejected), PRODUCTION (instant or auto after 14 days)
+- **Bond**: any [fee + bond](/battlechain/reference/fees-and-bonds) is posted here. The bond is refunded on a normal outcome (promotion, corruption, soft reject) and slashed on DAO intervention (instant promote, hard reject). Currently `0`.
 
 ### UNDER_ATTACK
 

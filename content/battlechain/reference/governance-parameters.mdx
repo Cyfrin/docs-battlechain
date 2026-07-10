@@ -15,6 +15,38 @@ address moderator = attackRegistry.getRegistryModerator();
 attackRegistry.changeRegistryModerator(newModerator);
 ```
 
+## Fees & Bonds
+
+The `AttackRegistry` can charge a non-refundable fee and a refundable bond on attack
+requests. All amounts are DAO-controlled and **currently `0`** (the bond token is unset,
+which disables payments). See [Fees & Bonds](/battlechain/reference/fees-and-bonds) for
+how they behave and when the bond is refunded vs. slashed.
+
+```solidity
+// Read current config
+address token      = attackRegistry.getBondToken();          // address(0) = disabled
+uint256 fee        = attackRegistry.getFeeAmount();
+uint256 verified   = attackRegistry.getVerifiedBondAmount();
+uint256 unverified = attackRegistry.getUnverifiedBondAmount();
+address treasury   = attackRegistry.getTreasury();
+
+// Configure (owner only)
+attackRegistry.setBondToken(newToken);        // address(0) disables payments
+attackRegistry.setFeeAmount(amount);
+attackRegistry.setVerifiedBondAmount(amount);
+attackRegistry.setUnverifiedBondAmount(amount);
+attackRegistry.setTreasury(newTreasury);
+```
+
+| Parameter | Current value |
+|-----------|---------------|
+| Bond token | `address(0)` — disabled |
+| Fee | `0` |
+| Verified bond | `0` |
+| Unverified bond | `0` |
+| Treasury (testnet) | `0xf6dBa02C01AF48Cf926579F77C9f874Ca640D91D` |
+| Treasury (mainnet) | `0x2B1731F5EedBa4141a66C6F81C5290BF61d3325c` |
+
 ## Valid Chains
 
 CAIP-2 chain IDs that can be used in agreements.
